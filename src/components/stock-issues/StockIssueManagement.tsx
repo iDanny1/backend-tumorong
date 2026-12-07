@@ -309,8 +309,14 @@ export function StockIssueManagement({ products, customers, user, orders = [], o
             <Field label="SĐT người lập phiếu"><input type="tel" maxLength={30} value={form.creatorPhone ?? ''} onChange={event => change('creatorPhone', event.target.value)} /></Field>
             {documentOnly ? <Field label="Tên kho / địa điểm (không bắt buộc)"><input value={form.warehouseName} onChange={event => change('warehouseName', event.target.value)} placeholder="Nhập nếu cần hiển thị trên phiếu" /></Field> : <Field label={receipt ? 'Kho nhập *' : 'Kho xuất *'}><select disabled={!!form.sourceIssueId} value={form.warehouseId} onChange={event => { const warehouse = warehouses.find(w => w._id === event.target.value); setForm(prev => ({ ...prev, warehouseId: warehouse?._id || '', warehouseName: warehouse?.name || '', warehouseLocation: warehouseAddress(warehouse) })); }}><option value="">Chọn kho</option>{warehouses.map(warehouse => <option value={warehouse._id} key={warehouse._id}>{warehouse.name}{warehouseAddress(warehouse) ? ` · ${warehouseAddress(warehouse)}` : ' · Chưa có địa chỉ'}</option>)}</select></Field>}
             {!documentOnly && !receipt && !form.sourceIssueId && <Field label="Đơn đã trừ kho (nếu có)">
-              <input list="issued-order-codes" placeholder="Mã đơn hàng" value={form.sourceOrderId || ''} onChange={event => change('sourceOrderId', event.target.value.trim())} />
-              <datalist id="issued-order-codes">{orders.filter(order => order.stockDeducted).map(order => <option key={order._id} value={order.orderId || order._id}>{order.customerName}</option>)}</datalist>
+              <select value={form.sourceOrderId || ''} onChange={event => change('sourceOrderId', event.target.value)}>
+                <option value="">Không liên kết đơn — xuất kho mới</option>
+                {form.sourceOrderId && !orders.some(order => order.stockDeducted && order._id === form.sourceOrderId) &&
+                  <option value={form.sourceOrderId}>Mã đang lưu: {form.sourceOrderId} — chọn lại đơn nếu báo lỗi</option>}
+                {orders.filter(order => order.stockDeducted).map(order =>
+                  <option key={order._id} value={order._id}>{order.orderId || order._id} — {order.customerName}</option>)}
+              </select>
+              <small>Chỉ chọn khi đơn đã trừ tồn kho. Xuất hàng mới thì để “Không liên kết đơn”.</small>
             </Field>}
             {form.sourceIssueId && <p className="issue-hint">Bàn giao theo phiếu xuất đã ghi sổ. Số lượng và kho lấy từ phiếu gốc.</p>}
             <Field label="Địa chỉ kho" wide><input value={form.warehouseLocation} onChange={event => change('warehouseLocation', event.target.value)} placeholder="Địa chỉ này sẽ hiện trên phiếu in" /></Field>
